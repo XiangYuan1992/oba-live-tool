@@ -11,6 +11,7 @@ import windowManager from './windowManager'
 import './ipc'
 import { createLogger } from './logger'
 import { accountManager } from './managers/AccountManager'
+import { externalBridge } from './services/ExternalBridgeService'
 
 // const _require = createRequire(import.meta.url)
 
@@ -137,11 +138,13 @@ app
   .whenReady()
   .then(logStartupInfo)
   .then(() => providerService.initialize())
+  .then(() => externalBridge.start())
   .then(createWindow)
 
 app.on('window-all-closed', async () => {
   win = null
   accountManager.cleanup()
+  externalBridge.stop()
   if (process.platform !== 'darwin') app.quit()
 })
 

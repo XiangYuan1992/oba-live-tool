@@ -82,6 +82,45 @@ export class AccountSession {
     this.logger.success('成功与中控台建立连接')
   }
 
+  /** 单次发言：给外部 WebSocket 客户端用，不走自动任务的队列 */
+  async sendCommentOnce(text: string): Promise<Result.Result<boolean, Error>> {
+    if (!isPerformComment(this.platform)) {
+      return Result.fail(
+        new TaskNotSupportedError({ taskName: '发送评论', targetName: this.platform.platformName }),
+      )
+    }
+    if (!this.browserSession) {
+      return Result.fail(new Error('中控台还没连接'))
+    }
+    return await this.platform.performComment(text, false)
+  }
+
+  /** 单次弹讲解：给外部 WebSocket 客户端用 */
+  async popupOnce(number: number): Promise<Result.Result<void, Error>> {
+    if (!isPerformPopup(this.platform)) {
+      return Result.fail(
+        new TaskNotSupportedError({ taskName: '弹讲解', targetName: this.platform.platformName }),
+      )
+    }
+    if (!this.browserSession) {
+      return Result.fail(new Error('中控台还没连接'))
+    }
+    return await this.platform.performPopup(number)
+  }
+
+  getPlatformName() {
+    return this.platform.platformName
+  }
+
+  getStatus() {
+    return {
+      connected: !!this.browserSession,
+      platform: this.platform.platformName,
+      accountName: this.account.name,
+      activeTasks: Array.from(this.activeTasks.keys()),
+    }
+  }
+
   disconnect() {
     this.logger.warn('与中控台断开连接')
     // 通过程序关闭浏览器（并非多余的操作，因为 MacOS 的 context 关闭时不会关闭浏览器进程）
@@ -145,7 +184,12 @@ export class AccountSession {
 
   public async sendRedPacket(duration: string): Result.ResultAsync<void, Error> {
     if (!isSendRedPacket(this.platform)) {
-      return Result.fail(new TaskNotSupportedError({ taskName: '一键发红包', targetName: this.platform.platformName }))
+      return Result.fail(
+        new TaskNotSupportedError({
+          taskName: '一键发红包',
+          targetName: this.platform.platformName,
+        }),
+      )
     }
     return this.platform.sendRedPacket(duration)
   }

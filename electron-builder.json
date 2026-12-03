@@ -5,7 +5,6 @@
   "directories": {
     "output": "release/${version}"
   },
-  "electronLanguages": ["zh-CN", "en-US"],
   "files": ["dist-electron", "dist"],
   "mac": {
     "artifactName": "${productName}_${version}_macos_${arch}.${ext}",
@@ -18,14 +17,18 @@
     "icon": "public/favicon.png"
   },
   "win": {
+    "signAndEditExecutable": false,
     "target": [
       {
-        "target": "nsis",
+        "target": "portable",
         "arch": ["x64"]
       }
     ],
     "icon": "public/favicon.ico",
-    "artifactName": "${productName}_${version}_windows_${arch}.${ext}"
+    "artifactName": "oba-live-tool.${ext}"
+  },
+  "portable": {
+    "artifactName": "oba-live-tool.${ext}"
   },
   "nsis": {
     "oneClick": false,

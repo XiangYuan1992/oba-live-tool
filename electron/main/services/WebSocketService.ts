@@ -11,7 +11,7 @@ export class WebSocketService {
     this.logger = createLogger('WebSocket服务')
   }
 
-  start(port: number) {
+  start(port: number, onMessage?: (data: any) => void | Promise<void>) {
     return new Promise<void>((resolve, reject) => {
       let _port = port
       if (!port || Number.isNaN(port) || port < 0 || !Number.isInteger(port)) {
@@ -21,7 +21,7 @@ export class WebSocketService {
         this.logger.warn('WebSocket服务已在运行')
         return resolve()
       }
-      const server = new WebSocketServer({ port: _port })
+      const server = new WebSocketServer({ port: _port, host: '127.0.0.1' })
 
       const startErrorHandler = (err: Error) => {
         this.logger.error('WebSocket服务启动失败', err)
@@ -38,12 +38,28 @@ export class WebSocketService {
       })
       server.on('connection', ws => {
         this.logger.info('客户端已连接')
+        ws.on('message', raw => {
+          if (!onMessage) return
+          try {
+            const data = JSON.parse(raw.toString())
+            Promise.resolve(onMessage(data)).catch(err => {
+              this.logger.error('处理 WebSocket 指令失败', err)
+            })
+          } catch (err) {
+            this.logger.warn('收到非法 WebSocket 指令', err)
+          }
+        })
         ws.on('close', () => {
           this.logger.info('客户端已断开')
         })
       })
       this.wss = server
     })
+  }
+
+  /** 回给所有客户端（指令响应）：带 id 的响应由调用方自行匹配 */
+  reply<T>(data: T) {
+    this.broadcast(data)
   }
 
   broadcast<T>(data: T) {
