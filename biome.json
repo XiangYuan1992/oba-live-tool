@@ -38,6 +38,12 @@
       }
     }
   },
+  "overrides": [
+    {
+      "includes": ["electron/main/services/AccountSession.ts"],
+      "formatter": { "lineEnding": "crlf" }
+    }
+  ],
   "javascript": {
     "formatter": {
       "quoteStyle": "single",
